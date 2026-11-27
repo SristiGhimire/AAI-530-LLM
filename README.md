@@ -1,6 +1,6 @@
 # AI Mock Interview Coach
 
-**AAI-530 -- Large Language Model Engineering \| Team 4 \| University of San Diego**
+**AAI-530 — Large Language Model Engineering | Team 4 | University of San Diego**
 
 ## Project Overview
 
@@ -8,40 +8,40 @@ AI Mock Interview Coach is a proposed text-based LLM application designed to hel
 
 ## Objectives
 
--   Generate interview questions tailored to the user's role and experience level.
--   Evaluate answers for relevance, clarity, and specificity.
--   Provide actionable feedback and support revised practice attempts.
--   Demonstrate LLM integration, prompt customization, context handling, and systematic evaluation.
+- Generate interview questions tailored to the user's role and experience level.
+- Evaluate answers for relevance, clarity, and specificity.
+- Provide actionable feedback and support revised practice attempts.
+- Demonstrate LLM integration, prompt customization, context handling, and systematic evaluation.
 
 ## Proposed Features
 
--   Personalized interview question generation
--   Text-based interview practice
--   Structured feedback with strengths and areas for improvement
--   Improve My Answer: concrete suggestions without inventing personal experience
--   Opportunity to revise and retry an answer
+- Personalized interview question generation.
+- Text-based interview practice.
+- Structured feedback with strengths and areas for improvement.
+- **Improve My Answer:** concrete suggestions without inventing personal experience.
+- Opportunity to revise and retry an answer.
 
 ## Technology Stack
 
--   Python
--   Google Gemini API (`google-genai`)
--   Streamlit
--   python-dotenv
--   JSON and CSV for test cases and evaluation results
--   Git and GitHub
+- Python
+- Google Gemini API (`google-genai`)
+- Streamlit
+- `python-dotenv`
+- JSON and CSV for test cases and evaluation results
+- Git and GitHub
 
 ## Application Workflow
 
-1.  User enters a target role and experience level.
-2.  A customized Gemini prompt generates a suitable interview question.
-3.  User submits a written answer.
-4.  A separate feedback prompt receives the role, experience level, question, and answer.
-5.  The application displays structured feedback and a concrete improvement suggestion.
-6.  The user can revise the answer and practice again.
+1. User enters a target role and experience level.
+2. A customized Gemini prompt generates a suitable interview question.
+3. User submits a written answer.
+4. A separate feedback prompt receives the role, experience level, question, and answer.
+5. The application displays structured feedback and a concrete improvement suggestion.
+6. The user can revise the answer and practice again.
 
 ## Proposed Repository Structure
 
-``` text
+```text
 AAI-530-LLM/
 ├── app.py
 ├── config.py
@@ -62,67 +62,82 @@ AAI-530-LLM/
 
 ## Planned Setup Instructions
 
-The repository is currently in the initial development stage. These commands are intended for use once the corresponding application files have been added.
+The repository is currently in the initial development stage. The following instructions will be usable once the corresponding application files are implemented.
 
-Clone the repository:
+### 1. Clone the repository
 
-``` bash
+```bash
 git clone https://github.com/SristiGhimire/AAI-530-LLM.git
 cd AAI-530-LLM
+```
+
+### 2. Create a virtual environment
+
+```bash
 python -m venv .venv
 ```
 
-Activate the virtual environment in Windows PowerShell:
+Activate the environment in Windows PowerShell:
 
-``` powershell
+```powershell
 .\.venv\Scripts\Activate.ps1
 ```
 
-Install dependencies once `requirements.txt` is available:
+### 3. Install dependencies
 
-``` bash
+```bash
 python -m pip install -r requirements.txt
 ```
 
-Create a local `.env` file using `.env.example` as a template. Set `GEMINI_API_KEY` to your own key and `GEMINI_MODEL` to an available model supported by your account. Never commit `.env` or API keys.
+### 4. Configure the Gemini API
 
-Run the application once `app.py` is implemented:
+Create a local `.env` file using `.env.example` as a template:
 
-``` bash
-streamlit run app.py
+```powershell
+Copy-Item .env.example .env
+```
+
+Set the following variables in `.env`:
+
+```dotenv
+GEMINI_API_KEY=your_api_key_here
+GEMINI_MODEL=your_supported_model_id
+```
+
+Use a model available to your Gemini API account. Never commit `.env` or actual API keys to GitHub. Ensure `.env` and `.venv/` are excluded through `.gitignore`.
+
+### 5. Run the application
+
+```bash
+python -m streamlit run app.py
 ```
 
 ## Prompt and Evaluation Strategy
 
-Separate prompts will generate interview questions and evaluate answers. Feedback will use a proposed 1--5 rubric for relevance, clarity, and specificity, accompanied by an explanation and a concrete improvement suggestion. The rubric and output format will be refined during development.
+Separate prompts will generate interview questions and evaluate answers. Feedback will use a proposed 1–5 rubric for relevance, clarity, and specificity, accompanied by an explanation and a concrete improvement suggestion. The rubric and output format will be refined during development.
 
-The team plans to create eight fictional interview test cases across two roles and two experience levels, including strong, vague, and off-topic answers. Each case will contain the role, experience level, question, sample answer, and expected feedback. Prompt versions will be compared for role fit, feedback accuracy, usefulness, and consistency. Expected feedback will be reviewed by team members rather than treated as automatically correct because it was generated by AI.
+The team plans to create eight fictional interview test cases across two roles and two experience levels, including strong, vague, and off-topic answers. Each case will contain the role, experience level, question, sample answer, and expected feedback.
+
+Prompt versions will be compared for role fit, feedback accuracy, usefulness, and consistency. Expected feedback will be reviewed by team members rather than treated as automatically correct because it was generated by AI.
 
 ## Proposed Team Responsibilities
 
-  -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-  Team member                         Responsibilities
-  ----------------------------------- -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-  Sristi Ghimire                      Repository setup, Gemini configuration, interview question generation, initial feedback functionality, application workflow, Streamlit interface, integration, implementation documentation, and demonstration.
-
-  Cory Parker                         Feedback rubric refinement, evaluation prompt improvements, synthetic test cases, prompt comparisons, evaluation results, limitations and ethical analysis, evaluation documentation, and demonstration.
-  -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Team Member | Responsibilities |
+| --- | --- |
+| Sristi Ghimire — Core Application Development | Repository setup, Gemini configuration, interview question generation, prompt engineering, initial feedback functionality, application workflow, Streamlit interface, integration, implementation documentation, corresponding slides, and demonstration. |
+| Cory Parker — Evaluation and Testing | Feedback rubric refinement, evaluation prompt improvements, synthetic test cases, prompt comparisons, evaluation results, limitations and ethical analysis, evaluation documentation, corresponding slides, and demonstration. |
 
 Both members will review the complete application, troubleshoot issues, review the report and slides, and participate in the final recorded presentation. The proposed division is subject to team agreement and course expectations for equal contributions.
 
 ## Responsible AI and Limitations
 
--   AI feedback is for practice, not an actual hiring decision or guarantee of interview success.
--   The model may generate inaccurate or inconsistent advice; outputs require human review.
--   Avoid discriminatory interview questions and feedback based on protected personal characteristics.
--   Do not request sensitive personal information or invent qualifications and experiences.
--   Use fictional test data and avoid submitting confidential information to the API.
--   API availability, latency, and usage costs may affect the application.
+- AI feedback is for practice, not an actual hiring decision or guarantee of interview success.
+- The model may generate inaccurate or inconsistent advice; outputs require human review.
+- Avoid discriminatory interview questions and feedback based on protected personal characteristics.
+- Do not request sensitive personal information or invent qualifications and experiences.
+- Use fictional test data and avoid submitting confidential information to the API.
+- API availability, latency, and usage costs may affect the application.
 
 ## AI-Assisted Development
 
 Generative AI will support planning, coding, prompt development, debugging, and documentation. The team will document its use of AI, verify generated suggestions, and take responsibility for the final implementation and evaluation.
-
-## Project Status
-
-Initial development. Application features, model selection, test results, and setup instructions will be updated as implementation progresses. No evaluation results are claimed at this stage.
