@@ -2,3 +2,5 @@ google-genai
 streamlit
 python-dotenv
 pandas
+matplotlib>=3.8          # the agreement chart
+python-dotenv>=1.0       # reads the API key from .env
