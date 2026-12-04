@@ -2,3 +2,5 @@ google-genai
 streamlit
 python-dotenv
 pandas
+ipykernel
+matplotlib
