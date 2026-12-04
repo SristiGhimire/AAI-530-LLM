@@ -2,6 +2,7 @@
 import time
 import pandas as pd
 import streamlit as st
+import altair as alt
 
 from config import MODEL_NAME
 from question_generator import generate_interview_question
@@ -579,12 +580,17 @@ if st.session_state.revised_feedback:
 
     st.dataframe(
         comparison_df,
-        hide_index=True,
+        width="stretch",
         use_container_width=True
     )
 
     st.bar_chart(
-        comparison_df.set_index("Criterion")
+        comparison_df,
+        x="Criterion",
+        y=["Original Score", "AI-Improved Score"],
+        stack=False,
+        color=["#6489C5", "#29966B"],
+        height=350
     )
 
     st.caption(
