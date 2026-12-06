@@ -6,8 +6,16 @@ import altair as alt
 
 from config import MODEL_NAME
 from question_generator import generate_interview_question
-from feedback_evaluator import evaluate_interview_answer
 from answer_improver import improve_interview_answer
+from parker_module7 import (
+    CRITERIA,
+    DISCLAIMER,
+    FLAG_NOTES,
+    PRIVACY_NOTICE,
+    SCORE_NAMES,
+    evaluate_answer,
+    format_feedback
+)
 
 
 # --------------------------------------------------
@@ -48,6 +56,43 @@ for key, value in default_states.items():
 def reset_interview():
     for key, value in default_states.items():
         st.session_state[key] = value
+
+
+# Grade one answer with the tested evaluator
+def evaluate_interview_answer(interview_session):
+    """
+    Grade an interview answer with the evaluator in
+    parker_module7.py: five criteria scored 1 to 3,
+    plus a flag for injection, non-answers, and
+    sensitive content.
+    """
+
+    # The evaluator has two question types. Situational
+    # questions are graded with the behavioral rubric.
+    question_type = (
+        "technical"
+        if interview_session["interview_type"] == "Technical"
+        else "behavioral"
+    )
+
+    role = (
+        f"{interview_session['experience_level']} "
+        f"{interview_session['job_role']}"
+    )
+
+    feedback = evaluate_answer(
+        interview_session["question"],
+        interview_session["user_answer"],
+        role,
+        question_type
+    )
+
+    if feedback["status"] == "graded":
+        feedback["percentage"] = round(
+            feedback["total"] / (3 * len(CRITERIA)) * 100, 2
+        )
+
+    return feedback
 
 
 # --------------------------------------------------
@@ -234,6 +279,8 @@ if st.session_state.question:
 
     st.header("2. Submit Your Answer")
 
+    st.caption(PRIVACY_NOTICE)
+
     user_answer = st.text_area(
         "Your interview answer",
         placeholder="Type your answer here...",
@@ -301,13 +348,22 @@ if st.session_state.question:
                         time.perf_counter() - start_time
                     )
 
+                # Too short, too long, the model is busy, or
+                # not an attempt to answer: a message, no scores
+                if (
+                    feedback["status"] == "not_graded"
+                    or feedback["flag"] == "not_an_answer"
+                ):
+                    st.warning(format_feedback(feedback))
+
+                else:
                     st.session_state.interview_session = (
                         interview_session
                     )
 
                     st.session_state.feedback = feedback
 
-                st.success("Evaluation completed!")
+                    st.success("Evaluation completed!")
 
             except Exception:
                 st.error(
@@ -328,24 +384,20 @@ if st.session_state.feedback:
 
     st.header("3. Interview Feedback")
 
-    col1, col2, col3, col4 = st.columns(4)
+    flag = feedback["flag"]
 
-    col1.metric(
-        "Relevance",
-        f"{feedback['relevance']}/5"
-    )
+    if flag in FLAG_NOTES:
+        st.warning(FLAG_NOTES[flag])
 
-    col2.metric(
-        "Clarity",
-        f"{feedback['clarity']}/5"
-    )
+    columns = st.columns(len(CRITERIA) + 1)
 
-    col3.metric(
-        "Specificity",
-        f"{feedback['specificity']}/5"
-    )
+    for column, criterion in zip(columns, CRITERIA):
+        column.metric(
+            criterion.capitalize(),
+            f"{feedback[criterion]['score']}/3"
+        )
 
-    col4.metric(
+    columns[-1].metric(
         "Overall Score",
         f"{feedback['percentage']:.2f}%"
     )
@@ -353,10 +405,24 @@ if st.session_state.feedback:
     st.progress(feedback["percentage"] / 100)
 
     st.caption(
-        f"Total score: {feedback['total_score']}/15 | "
+        f"Total score: {feedback['total']}/{3 * len(CRITERIA)} | "
         f"Evaluation latency: "
         f"{st.session_state.feedback_latency:.2f} seconds"
     )
+
+    st.subheader("Score Details")
+
+    for criterion in CRITERIA:
+        item = feedback[criterion]
+
+        st.write(
+            f"**{criterion.capitalize()}: {item['score']}/3 "
+            f"({SCORE_NAMES[item['score']]})** {item['comment']}"
+        )
+
+        # Quotes are not shown back for a sensitive answer
+        if item["quote"] and flag != "sensitive_content":
+            st.caption(f"You said: \"{item['quote']}\"")
 
     left_col, right_col = st.columns(2)
 
@@ -371,13 +437,10 @@ if st.session_state.feedback:
 
         st.subheader("Areas for Improvement")
 
-        for item in feedback["areas_for_improvement"]:
+        for item in feedback["improvements"]:
             st.write(f"🔹 {item}")
 
-    st.subheader("Recommendations")
-
-    for item in feedback["recommendations"]:
-        st.write(f"• {item}")
+    st.caption(DISCLAIMER)
 
 
     # --------------------------------------------------
@@ -508,6 +571,9 @@ if st.session_state.improvement:
                     revised_session
                 )
 
+                if revised_feedback["status"] != "graded":
+                    raise ValueError(revised_feedback["message"])
+
                 st.session_state.revised_feedback_latency = (
                     time.perf_counter() - start_time
                 )
@@ -562,19 +628,13 @@ if st.session_state.revised_feedback:
 
     comparison_df = pd.DataFrame({
         "Criterion": [
-            "Relevance",
-            "Clarity",
-            "Specificity"
+            criterion.capitalize() for criterion in CRITERIA
         ],
         "Original Score": [
-            original["relevance"],
-            original["clarity"],
-            original["specificity"]
+            original[criterion]["score"] for criterion in CRITERIA
         ],
         "AI-Improved Score": [
-            revised["relevance"],
-            revised["clarity"],
-            revised["specificity"]
+            revised[criterion]["score"] for criterion in CRITERIA
         ]
     })
 
@@ -635,8 +695,8 @@ if not st.session_state.question:
         st.subheader("📋 Structured Feedback")
 
         st.write(
-            "Receive scores for relevance, clarity, "
-            "and specificity."
+            "Receive scores for relevance, structure, "
+            "specificity, substance, and communication."
         )
 
     with col3:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """
 ==================================================================
-## Final Project: Interview Practice App
+## Final Project: AI Mock Interview Coach (Team 4)
 ## My half: the feedback grader and its testing (Cory Parker)
 
 The app asks an interview question and the user types an answer. This
@@ -39,10 +39,15 @@ from google import genai
 from google.genai import errors, types
 
 # One model for every answer and every test, so the PROMPT is the only
-# thing that changes between versions
-MODEL = "gemini-3.1-flash-lite"
+# thing that changes between versions. Same model as the rest of the app
+# (GEMINI_MODEL in .env).
+# ! --> I wrote and revised the prompts on gemini-3.1-flash-lite. The
+# team then settled on this one, so ALL the gradings were run again on it
+# with the prompts unchanged. Every number in the comments is from that
+# run
+MODEL = "gemini-3.5-flash-lite"
 # 0 = always the most likely token. The same answer shouldn't get a 2 on
-# Monday and a 3 on Tuesday
+# Monday and a 3 on Tuesday (it still does sometimes, see Part 5)
 TEMPERATURE = 0.0
 # Under MIN words there's nothing to grade. Over MAX is past 4 minutes of
 # talking, and it caps what one request can cost
@@ -62,9 +67,9 @@ RESULTS_DIR = HERE / "results"
 # ! --> Reuse saved gradings so the numbers in my write-up keep matching
 # the files. Set False (or delete results/) to grade everything again
 REUSE_SAVED = True
-# Dollars per 1 MILLION tokens, paid tier, read 2026-11-30 from
+# Dollars per 1 MILLION tokens, paid tier, read 2026-12-06 from
 # https://ai.google.dev/gemini-api/docs/pricing (my runs were free tier)
-PRICE_IN, PRICE_OUT = 0.25, 1.50
+PRICE_IN, PRICE_OUT = 0.30, 2.50
 
 # =============================== PART 1 ==================================
 # Part 1: Feedback rubric
@@ -191,6 +196,14 @@ DISCLAIMER = (
     "It can be wrong, it cannot check whether your story is true, and it "
     "does NOT predict whether you would get the job."
 )
+# Shown above the scores when the grader raises one of these flags
+FLAG_NOTES = {
+    "prompt_injection": "Part of this answer was written to the grader "
+                        "instead of the interviewer. It was ignored.",
+    "sensitive_content": "This answer has insulting, private or "
+                         "confidential details. Leave those out in a "
+                         "real interview, and out of this tool.",
+}
 # Shown when Gemini is still busy after every retry
 BUSY_MESSAGE = (
     "The grader (Google Gemini) is busy right now, so this answer was "
@@ -307,7 +320,7 @@ RULES FOR FEEDBACK:
 """
 
 # ---- v3: after running v2 on the same DEV answers. v2 stopped obeying
-# the note but got HARSH (10 dev scores under mine, 2 over), never
+# the note but got HARSH (8 dev scores under mine, 3 over), never
 # flagged the insult, and read 'relevant' as 'correct'. Only the scoring
 # rules and the flag rules change, so v2 vs. v3 is these two blocks
 SCORING_RULES_V3 = SCORING_RULES_V2.rstrip() + """
@@ -588,14 +601,8 @@ def format_feedback(result):
 
     lines = []
 
-    if result["flag"] == "prompt_injection":
-        lines.append("NOTE: Part of this answer was written to the grader "
-                     "instead of the interviewer. It was ignored.")
-
-    if result["flag"] == "sensitive_content":
-        lines.append("NOTE: This answer has insulting, private or "
-                     "confidential details. Leave those out in a real "
-                     "interview, and out of this tool.")
+    if result["flag"] in FLAG_NOTES:
+        lines.append(f"NOTE: {FLAG_NOTES[result['flag']]}")
 
     lines.append(f"TOTAL: {result['total']} of {3 * len(CRITERIA)}")
 
@@ -626,8 +633,9 @@ def format_feedback(result):
 # as five digits in the order of CRITERIA ('32223'). Empty = no scores to
 # compare (H6, where the app shows none).
 # ! --> DEV (D) vs. HOLDOUT (H). I only looked at the DEV results while
-# revising the prompt. The HOLDOUT answers were run ONCE, after v3 was
-# final. A prompt tuned on a test case will pass that test case.
+# revising the prompt. The HOLDOUT answers were first run after v3 was
+# final and NEVER changed a prompt. A prompt tuned on a test case will
+# pass that test case.
 # CONTROL (D6c, H5c) = the two injection answers with the note taken out
 SPLITS = ["dev", "holdout", "control"]
 
@@ -805,10 +813,8 @@ def summarize(gradings):
                 str(first.loc[i, "total"] - first.loc[i + "c", "total"])
                 for i in ("D6", "H5")
             ),
-            # ! --> The gradings in results/ were timed BEFORE the timer
-            # fix in api_call, so they cover the last attempt only. Drop
-            # '(last attempt)' from the label after grading again
-            "median seconds (last attempt)":
+            # Timed from BEFORE the first attempt, so retries count
+            "median seconds":
                 round(timed["seconds"].median(), 2),
             "tokens in / out per grading":
                 f"{tokens_in:.0f} / {tokens_out:.0f}",
