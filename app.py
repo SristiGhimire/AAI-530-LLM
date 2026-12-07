@@ -67,13 +67,11 @@ def evaluate_interview_answer(interview_session):
     sensitive content.
     """
 
-    # The evaluator has two question types. Situational
-    # questions are graded with the behavioral rubric.
-    question_type = (
-        "technical"
-        if interview_session["interview_type"] == "Technical"
-        else "behavioral"
-    )
+    # The evaluator has one question type per interview
+    # type: "technical", "behavioral" or "situational".
+    # Situational answers are plans, so the evaluator adds
+    # its situational instructions to the same rubric.
+    question_type = interview_session["interview_type"].lower()
 
     role = (
         f"{interview_session['experience_level']} "

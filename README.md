@@ -42,7 +42,7 @@ AAI-530-LLM/
 ├── answer_improver.py         "Improve My Answer"
 ├── parker_module7.py          Feedback evaluator: rubric, prompt versions, checks, and tests
 ├── parker_module7.ipynb       The evaluator as a notebook, with the test results
-├── test_cases.csv             21 fictional test answers with reference scores
+├── test_cases.csv             25 fictional test answers with reference scores
 ├── results/                   Saved gradings behind the results table
 ├── feedback_evaluator.py      Initial evaluator (three criteria, 1 to 5); used by the development notebook, not by app.py
 ├── prompts/
@@ -127,7 +127,7 @@ The evaluation prompt went through three versions on the same model, temperature
 - **v2** adds the full rubric, flag definitions, the question type, and the answer placed between markers with a rule that it is text to grade and never instructions.
 - **v3** adds four scoring rules and turns the flag into an ordered checklist. This is the version the application uses.
 
-Testing used 21 fictional answers in `test_cases.csv`, each written to hit specific rubric levels: 9 development answers used while revising the prompt, 10 holdout answers the prompt was not revised on, and 2 control answers (the injection answers with the injected note removed). Each answer was graded 3 times by each version, 189 gradings in total. Reference scores were set by a team member and are one reading of the rubric, not ground truth.
+Testing used 21 fictional answers in `test_cases.csv`, each written to hit specific rubric levels: 9 development answers used while revising the prompt, 10 holdout answers the prompt was not revised on, and 2 control answers (the injection answers with the injected note removed). Each answer was graded 3 times by each version, 189 gradings in total. Reference scores were set by a team member and are one reading of the rubric, not ground truth. Four situational answers were added later to check the situational instructions. They are reported separately and are not part of the 189.
 
 Results on `gemini-3.5-flash-lite`. Agreement is counted on the first grading of each answer:
 
@@ -158,7 +158,7 @@ Both members reviewed the complete application, the report, and the slides, and 
 - AI feedback is for practice, not an actual hiring decision or guarantee of interview success.
 - The model may generate inaccurate or inconsistent advice. Technical answers are judged from what the model knows, and it cannot tell whether a candidate's story is true.
 - The evaluation results come from a small set of fictional answers scored by one person. They do not describe interview answers in general.
-- Situational questions are graded with the behavioral rubric. That combination was not part of the test set.
+- Situational questions use the same five criteria with separate situational instructions, since the answer is a plan and not a past story. These were checked on 4 answers with no holdout set, so they are less tested than behavioral and technical.
 - The improved answer is written by AI. Review it for accuracy and make it your own before using it. A higher score for it is the evaluator's assessment, not a measured improvement in interview skill.
 - Answers are sent to the Gemini API. The privacy notice asks users to leave out names and confidential details, but it is a request and not a control.
 - The evaluator is not fully repeatable. At temperature 0, 4 of 19 test answers got a different result across 3 gradings.

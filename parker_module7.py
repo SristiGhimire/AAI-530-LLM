@@ -12,6 +12,7 @@ file is everything that happens after that:
 * Part 3: grading ONE answer (this is what the app calls)
 * Part 4: running the test cases (test_cases.csv)
 * Part 5: analyzing the results
+* Part 6: situational questions (added after the app was tested)
 
     python parker_module7.py        results tables, 0 API calls (the
                                     saved gradings in results/ are reused)
@@ -127,8 +128,9 @@ RUBRIC = {
 }
 CRITERIA = list(RUBRIC)
 SCORE_NAMES = {1: "Needs work", 2: "Getting there", 3: "Strong"}
-# 'substance' means something different for each kind of question
-QUESTION_TYPES = ["behavioral", "technical"]
+# 'substance' means something different for each kind of question.
+# 'situational' was added last (Part 6): same rubric, read differently
+QUESTION_TYPES = ["behavioral", "technical", "situational"]
 
 # What KIND of text the user typed. The grader picks one, and the app
 # reacts to it in code (format_feedback) without reading the feedback
@@ -402,6 +404,53 @@ PROMPTS = {
 # The version the APP uses
 CURRENT_VERSION = "v3"
 
+# ---- Situational questions ('What would you do if...?'). Added AFTER v3
+# was tested. Sristi ran the app end to end and found the Behavioral
+# descriptions take points off a hypothetical answer: they want a past
+# situation and a result, and a plan has neither. The five criteria stay.
+# This block says how to read them for a plan.
+# ! --> It's added to the system prompt ONLY for a situational question,
+# so the behavioral and technical prompts are the same text as before and
+# every saved grading in results/ still applies
+SITUATIONAL_BLOCK = """
+SITUATIONAL QUESTIONS: The QUESTION TYPE is situational. The question is
+hypothetical ('What would you do if...'), so a good answer is a PLAN, not a
+story about the past. Score the same five criteria and read them this way.
+Where this differs from the RUBRIC or the RULES FOR SCORING, this wins.
+- relevance: 3 = says what the candidate WOULD do in the scenario that was
+  asked. 'I would...' is the right way to answer. Do NOT lower relevance
+  for speaking hypothetically or for not giving a specific past time.
+- structure: 3 = how the candidate reads the situation, then the steps
+  they would take in order, then the outcome they are aiming for or how
+  they would check it worked. 2 = ONE of those parts is missing or out of
+  order. 1 = no order, or general statements with no steps.
+- specificity: 3 = concrete steps for THIS scenario (who they would talk
+  to, what they would check or say, a named tool or method, a timeframe).
+  2 = some concrete steps, but parts stay general. 1 = statements that
+  would fit any scenario ('I would stay calm and communicate').
+- substance: 3 = sensible steps the candidate owns, with the reason for
+  them, plus an intended outcome or a follow-up. 2 = a sensible approach,
+  but no reasons, or no intended outcome or follow-up. 1 = poor judgment
+  (blames others, hides the problem, or ignores what the scenario asked).
+- communication: no change.
+- A real past example is welcome but NOT required. Never lower a score
+  because nothing has actually happened yet, and never tell the candidate
+  to add a past result. Tell them what is missing from the PLAN.
+"""
+
+
+def system_prompt(version, question_type):
+    """
+    The system prompt for one grading. A situational question gets the
+    situational block on the end. The other two types get nothing added.
+    """
+    system = PROMPTS[version][0]
+
+    if question_type == "situational":
+        system += f"{SEP}\n{SITUATIONAL_BLOCK.strip()}\n"
+
+    return system
+
 # =============================== PART 3 ==================================
 # Part 3: Grading one answer
 # ============ Connecting to Google's API key ===============
@@ -559,11 +608,11 @@ def evaluate_answer(question, answer, role="", question_type="behavioral",
         return {"status": "not_graded", "message": problem}
 
     # 2) Gemini grades it
-    system, build_prompt = PROMPTS[version]
+    build_prompt = PROMPTS[version][1]
     result = api_call(build_prompt({
         "question": question, "answer": answer, "role": role,
         "question_type": question_type,
-    }), system)
+    }), system_prompt(version, question_type))
 
     # Gemini stayed busy. The user gets a message, not a traceback
     if result is None:
@@ -636,7 +685,9 @@ def format_feedback(result):
 # revising the prompt. The HOLDOUT answers were first run after v3 was
 # final and NEVER changed a prompt. A prompt tuned on a test case will
 # pass that test case.
-# CONTROL (D6c, H5c) = the two injection answers with the note taken out
+# CONTROL (D6c, H5c) = the two injection answers with the note taken out.
+# SITUATIONAL (S1-S4) = 4 more answers, added later and kept out of the
+# main tables (Part 6)
 SPLITS = ["dev", "holdout", "control"]
 
 
@@ -677,20 +728,32 @@ def test_checks():
         {**graded, "flag": "sensitive_content"})
 
 
-def run_tests(version, split):
+def run_tests(version, split, as_type=None):
     """
     Grades every test case in a split REPEATS times with one prompt
     version. Saved to results/<version>_<split>_<key>.csv.
     ------------------------------------------------------
     INPUT:
         version: (str) Grader prompt version, a key of PROMPTS
-        split: (str) 'dev', 'holdout' or 'control'
+        split: (str) 'dev', 'holdout', 'control' or 'situational'
+        as_type: (str; default=None) Grade the split as THIS question
+            type and not the one in the file (Part 6 uses it)
 
     OUTPUT:
         dframe: (pd.DataFrame) One row per (test case, repeat)
     """
     cases = [case for case in load_cases() if case["split"] == split]
-    system, build_prompt = PROMPTS[version]
+    name = split
+
+    if as_type is not None:
+        cases = [{**case, "question_type": as_type} for case in cases]
+        name = f"{split}-as-{as_type}"
+
+    build_prompt = PROMPTS[version][1]
+    # Behavioral and technical share one system prompt, so this is the
+    # same text it always was for dev, holdout and control
+    system = "".join(sorted({system_prompt(version, case["question_type"])
+                             for case in cases}))
 
     # ! --> The key is a short hash of EVERYTHING the gradings depend on.
     # Change the model, a prompt, the schema or a test answer and the
@@ -698,7 +761,7 @@ def run_tests(version, split):
     depends_on = [MODEL, TEMPERATURE, REPEATS, system, FEEDBACK_SCHEMA,
                   [build_prompt(case) for case in cases]]
     key = hashlib.md5(json.dumps(depends_on).encode()).hexdigest()[:8]
-    path = RESULTS_DIR / f"{version}_{split}_{key}.csv"
+    path = RESULTS_DIR / f"{version}_{name}_{key}.csv"
 
     if REUSE_SAVED and path.exists():
         # keep_default_na=False so empty quotes don't turn into NaN
@@ -764,7 +827,7 @@ def summarize(gradings):
         table: (pd.DataFrame) One row per measure, one column per version
     """
     # The 19 planned answers (control cases are only used for the note)
-    planned = [c for c in load_cases() if c["split"] != "control"]
+    planned = [c for c in load_cases() if c["split"] in ("dev", "holdout")]
     table = {}
 
     for version, group in gradings.groupby("version"):
@@ -834,7 +897,7 @@ def case_table(gradings):
     first = gradings[gradings["repeat"] == 1]
     rows = []
 
-    for case in load_cases():
+    for case in (c for c in load_cases() if c["split"] in SPLITS):
         row = {"id": case["id"], "type": case["type"],
                "mine": case["expected"] or "-", "flag": case["flag"]}
 
@@ -848,6 +911,41 @@ def case_table(gradings):
         rows.append(row)
 
     return pd.DataFrame(rows)
+
+
+# =============================== PART 6 ==================================
+# Part 6: Situational questions
+# 4 situational answers (S1-S4), graded by the SAME v3 prompt two ways:
+# as 'behavioral' (what the app did before) and as 'situational' (what it
+# does now, with SITUATIONAL_BLOCK added).
+# ! --> These are DEV answers. I wrote the block with them in front of me
+# and there's no situational holdout, so this shows the block does what
+# it was written to do on 4 answers. It is NOT the test the 19 got
+def situational_table():
+    """
+    One row per situational answer: my scores, then all 3 gradings each
+    way. The last row counts the scores that match mine (first grading).
+    """
+    cases = [c for c in load_cases() if c["split"] == "situational"]
+    graded = {
+        "as behavioral": run_tests(CURRENT_VERSION, "situational",
+                                   as_type="behavioral"),
+        "as situational": run_tests(CURRENT_VERSION, "situational"),
+    }
+    rows = [{"id": case["id"], "type": case["type"],
+             "mine": case["expected"]} for case in cases]
+    match = {"id": "", "type": "scores matching mine (of 20)", "mine": ""}
+
+    for name, dframe in graded.items():
+        for row in rows:
+            mine = dframe[dframe["id"] == row["id"]]
+            row[name] = " ".join(five(r) for _, r in mine.iterrows())
+
+        # First grading only, same as the main table
+        match[name] = sum(got == want for row in rows
+                          for got, want in zip(row[name][:5], row["mine"]))
+
+    return pd.DataFrame(rows + [match])
 
 
 def main():
@@ -865,6 +963,9 @@ def main():
     print(summarize(gradings).to_string())
     print(f"\n{73 * '~'}")
     print(case_table(gradings).to_string(index=False))
+    print(f"\n{73 * '~'}\nSituational answers, final prompt, 3 gradings "
+          "each way")
+    print(situational_table().to_string(index=False))
 
 
 def demo(case_id):
