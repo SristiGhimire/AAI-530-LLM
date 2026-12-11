@@ -8,7 +8,7 @@ AI Mock Interview Coach is a text-based LLM application that helps students and 
 
 ## Project Documentation
 
-- [Complete Final Project Report (PDF)](docs/AAI-530 Final Project – AI Mock Interview Coach – Team 4.pdf)
+- [Complete Final Project Report (PDF)](docs/Final_Project_Report.pdf)
 - Appendix A: Major Prompts and System Instructions
   (included in the final project report)
 - Appendix B: Test Cases and Selected Outputs
