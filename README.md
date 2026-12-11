@@ -6,6 +6,21 @@
 
 AI Mock Interview Coach is a text-based LLM application that helps students and early-career job seekers practice interviews. Users enter a target job role and experience level, answer a tailored interview question, and receive rubric-based feedback. They can then generate an improved version of their answer and compare its scores with the original.
 
+## Project Documentation
+
+- [Complete Final Project Report (PDF)](docs/AAI-530 Final Project – AI Mock Interview Coach – Team 4.pdf)
+- Appendix A: Major Prompts and System Instructions
+  (included in the final project report)
+- Appendix B: Test Cases and Selected Outputs
+  (included in the final project report)
+- [Interview Question Generation Prompt](prompts/question_prompt.txt)
+- [Enhanced Evaluation Prompt and Implementation](parker_module7.py)
+- [Answer Improvement Prompt](prompts/improvement_prompt.txt)
+- [Evaluation Notebook](parker_module7.ipynb)
+- [Development Notebook](notebooks/01_interview_development.ipynb)
+- [Test Cases](test_cases.csv)
+- [Evaluation Results](results/)
+
 ## Features
 
 - **Personalized questions.** Generated for the user's role, experience level, and interview type (Technical, Behavioral, or Situational).
